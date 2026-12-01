@@ -7,16 +7,14 @@ from __future__ import annotations
 
 import re
 
-CLOCK = re.compile(
-    r"^(今天|现在|此刻)?(几号|多少号|星期几|周几|几点|什么时候了|什么日子)", re.I
-)
+try:  # Plugin namespace / 插件命名空间。
+    from ..recall.gate import is_clock_query
+except ImportError:  # Top-level package / 顶层包。
+    from recall.gate import is_clock_query
+
 GREET = re.compile(
     r"^(在吗|在不在|在么|早|早安|早上好|中午好|下午好|晚上好|晚安|睡了|睡了吗|"
     r"吃了吗|吃了没|干嘛呢|在干嘛|你好|哈喽|嗨|嗯+|哦+|啊+|哈+)[\s。！？!?~～]*$"
-)
-OPERATE = re.compile(
-    r"(帮我|给我|帮我写|写个|写一个|翻译|查一下|搜一下|算一下|计算|怎么用|怎么配置|"
-    r"报错|异常|堆栈|正则|代码|函数|接口|命令|部署|安装|卸载|升级)"
 )
 RECALL = re.compile(
     r"(还记得|记不记得|上次|上回|之前|以前|那天|当时|我说过|我提过|我跟你说过|"
@@ -50,12 +48,14 @@ def intent_of(text: str) -> str:
     line = str(text or "").strip()
     if not line:
         return "strict"
-    if CLOCK.search(line) or GREET.match(line):
+    # Only a whole-sentence greeting or a pure time question may skip recall.
+    # Operation words and a leading clock word are not enough: "帮我算一下这个月生活费"
+    # is a memory question. Whether anything is injected stays with the evidence gate.
+    # 只有整句寒暄或纯时间问题才跳过召回；操作词与句首时间词不再单独构成 none。
+    if GREET.match(line) or is_clock_query(line):
         return "none"
     if RECALL.search(line) or PROFILE_RECALL.search(line):
         return "loose"
     if MOOD.search(line):
         return "loose"
-    if OPERATE.search(line) and len(line) <= 40:
-        return "none"
     return "strict"

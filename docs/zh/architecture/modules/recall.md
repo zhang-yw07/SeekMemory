@@ -9,7 +9,7 @@ recall 负责从 active Artifact 候选中取出与当前输入相关、可以�
 1. pipeline 计算当前 speaker/owner，并从 Cache 取 active Artifact。
 2. scope.visible 排除 family=secret；designated 只能由归属会话读取。普通 memory 的 private、shared、shadow 不按来源会话做硬过滤；scope 会影响后续披露强度。private 不代表跨会话正文必然可见。
 3. 有效期和显式时间查询先过滤过期/不在日期窗内的 memory。designated 还要求私聊、触发词命中且没有给过。
-4. 有记忆意图时由 Retriever 产出候选：GraphRetriever 用字符二元组种子和图激活；HybridRetriever 在原激活分数上加本地 BM25 lexical 分数。BM25 正文与 tags 分开索引，仅用本次可见池统计，不产生模型、网络或 SQL 调用。
+4. 意图判定只把整句寒暄或纯时间问题（`gate.is_clock_query` 去掉填充词后剩余不超过一个字符）判为 `none` 并跳过检索。句首带时间词或句中带操作词的复合句（如「几点了，我该吃药了吗」「帮我算一下这个月生活费花了多少」）照常检索，是否注入仍由证据闸门决定。有记忆意图时由 Retriever 产出候选：GraphRetriever 用字符二元组种子和图激活；HybridRetriever 在原激活分数上加本地 BM25 lexical 分数。BM25 正文与 tags 分开索引，仅用本次可见池统计，不产生模型、网络或 SQL 调用。
 5. select 先以字面、标签、情绪、激活和 lexical 计算相关性证据，通过绝对与相对 evidence gate，再用 weight、新鲜度和最近使用情况排序。先验权重不能单独让无关候选过闸。
 6. 显式 profile/topic 回忆可走近期记忆 fallback；没有候选时，有限场景可触发一次确定性主动浮现。
 7. 当普通选中不足 min(2, recall_k)，且查询有记忆意图时，Source fallback 查询时间/数量受限的近期 Source。它只用 Source IDs 经 artifact_evidence 找 active Artifact，并再次执行可见性、有效期与披露；Source 正文不会被组装。

@@ -44,8 +44,9 @@ class IntentTest(unittest.TestCase):
         for text in ("今天几号", "现在几点", "今天星期几"):
             self.assertEqual(intent_of(text), "none", text)
 
-    def test_operation_is_none(self):
-        self.assertEqual(intent_of("帮我写个匹配手机号的正则"), "none")
+    def test_operation_does_not_disable_recall(self):
+        # D2：操作词不再单独构成 none；是否注入交给证据闸门。
+        self.assertNotEqual(intent_of("帮我写个匹配手机号的正则"), "none")
 
     def test_recall_question_is_loose(self):
         for text in ("你还记得我叫什么吗", "上次那家公司怎么样", "你最了解我什么"):
