@@ -66,7 +66,15 @@ class MemoryService:
 
     def __init__(self, data_dir: Path, config: dict[str, Any] | None = None,
                  quiet: bool = False) -> None:
-        data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if os.name == "posix":
+            data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        else:
+            # Windows has no POSIX mode semantics; under a restricted-ACL host the
+            # requested 0o700 can leave the new directory unusable for its own owner,
+            # so rely on the inherited ACLs there. Callers still must keep it private.
+            # Windows 不提供 POSIX mode 语义；受限 ACL 的宿主会因此得到属主不可访问的
+            # 目录，所以非 POSIX 平台沿用继承 ACL；调用方仍需保证数据目录私有。
+            data_dir.mkdir(parents=True, exist_ok=True)
         self.data_dir = data_dir
         self.config = dict(config or {})
         self.logger = _Logger(quiet)
