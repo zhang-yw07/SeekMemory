@@ -179,7 +179,7 @@ def query_block(
             picked = recent_context(pool, fallback_subject)
             fallback = "recent_topic" if picked else ""
 
-    if not picked and should_drift(text, seed=text):
+    if not picked and mode != "none" and should_drift(text, seed=text):
         one = drift_best(pool, seed=text)
         if one is not None:
             picked = [one]

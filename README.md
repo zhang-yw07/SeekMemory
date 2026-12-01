@@ -174,7 +174,7 @@ Scope / Visible Pool
 | 命中冷却 | 30 分钟 |
 | 排序分 | `3.0×literal + 2.0×tag + 1.5×emotion + 1.0×weight + 0.5×freshness + 1.5×activation − 2.0×recent` |
 | 新鲜度 | `exp(-age_days / 14)` |
-| 探索 | `0.1`，按输入文本稳定采样 |
+| 探索 | `0.1`，仅当尾部证据差距 <15% 时按输入文本稳定采样 |
 | 证据闸门 | `max(0.5, top_evidence × 0.3)` |
 | 披露 | `context_affinity × subject_fit × scope_prior × (1−sensitivity) × topic` |
 

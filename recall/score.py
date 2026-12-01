@@ -32,6 +32,9 @@ EPOCH_ORDINAL = date(1970, 1, 1).toordinal()
 TEXT_CACHE_LIMIT = 16
 STATIC_CACHE_LIMIT = 20_000
 FRESH_CACHE_LIMIT = 4096
+# Explore may only swap in a candidate whose evidence is close to the last pick.
+# 只允许探索与已选末位证据接近的落选项，避免把明确更好的答案换掉。
+EXPLORE_TAIL_GAP = 0.15
 _TEXT_CACHE: OrderedDict[str, tuple[frozenset[str], int, str, int, int, bool]] = OrderedDict()
 _STATIC_CACHE: OrderedDict[int, tuple] = OrderedDict()
 _FRESH_CACHE: OrderedDict[tuple[str, float], float] = OrderedDict()
@@ -277,9 +280,24 @@ def select(
             return []
     top = [item[3] for item in scored[:k]]
     rest = scored[k:]
-    if rest and 0.0 < explore <= 1.0:
+    pool = _explore_pool(scored[:k], rest)
+    if pool and 0.0 < explore <= 1.0:
         rng = random.Random(seed if seed is not None else text)
         if rng.random() < explore:
-            pick = rng.choice(rest)[3]
+            pick = rng.choice(pool)[3]
             top = (top[:-1] + [pick]) if len(top) >= k else top + [pick]
     return top
+
+
+def _explore_pool(chosen: list[tuple], rest: list[tuple]) -> list[tuple]:
+    """Keep only remaining candidates whose evidence is near the last pick.
+
+    只保留与已选末位证据足够接近的落选项；证据明确更差的候选不参与探索，避免顶掉答案。
+    """
+    if not chosen or not rest:
+        return []
+    last = float(chosen[-1][4])
+    if last <= 0.0:
+        return [item for item in rest if float(item[4]) <= 0.0]
+    return [item for item in rest
+            if (last - float(item[4])) / last < EXPLORE_TAIL_GAP]
